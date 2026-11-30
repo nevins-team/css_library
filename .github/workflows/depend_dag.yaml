@@ -1,0 +1,74 @@
+name: DAG Demo
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+    tags:
+      - 'v*'
+  issues:
+    types:
+      - opened
+
+jobs:
+  Detect_file_changes:
+    runs-on: ubuntu-latest
+    outputs:
+      need_build: ${{ steps.detect.outputs.need_build }}
+    steps:
+      - id: detect
+        run: |
+          echo "need_build=yes" >> "$GITHUB_OUTPUT"
+          exit 1
+
+  sca-pr:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "sca-pr passed"
+
+  malicious-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "malicious-scan passed"
+
+  pre-commit:
+    runs-on: ubuntu-latest
+    steps:
+      - run: exit 1
+
+  static_check:
+    name: static_check / Compile
+    runs-on: ubuntu-latest
+    needs: [sca-pr, malicious-scan, pre-commit]
+    steps:
+      - run: echo "static check"
+
+  python_check:
+    name: python_check / Compile
+    runs-on: ubuntu-latest
+    needs: [sca-pr, malicious-scan, pre-commit]
+    steps:
+      - run: echo "python check"
+
+  docs_check:
+    name: docs_check / Compile
+    runs-on: ubuntu-latest
+    needs: [sca-pr, malicious-scan, pre-commit]
+    steps:
+      - run: echo "docs check"
+
+  build_ut_check:
+    name: build_ut_check / Compile
+    runs-on: ubuntu-latest
+    needs:
+      - Detect_file_changes
+      - sca-pr
+      - malicious-scan
+      - pre-commit
+      - static_check
+      - python_check
+      - docs_check
+    if: ${{ success() && needs.Detect_file_changes.outputs.need_build == 'yes' }}
+    steps:
+      - run: echo "build and unit test"
